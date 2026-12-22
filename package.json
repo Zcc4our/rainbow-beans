@@ -1,0 +1,19 @@
+{
+  "name": "couple-game-room",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "signal": "peerjs --host 127.0.0.1 --port 9000 --path /duo",
+    "build": "vite build --base ./",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "peerjs": "1.5.5"
+  },
+  "devDependencies": {
+    "peer": "1.0.2",
+    "vite": "^7.0.0"
+  }
+}
