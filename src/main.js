@@ -1,7 +1,7 @@
 import './style.css'
 import { applyAction, canRattle, colors, command, lobby, requiredBeans } from './game.js'
 import { connectRoom, normalizeCode, roomCode, validCode } from './room.js'
-import { muteSound, playDrag, unlockAudio } from './audio.js'
+import { getAudioStatus, muteSound, onAudioStatusChange, playDrag, unlockAudio } from './audio.js'
 import { mountTable } from './table.js'
 
 const $ = id => document.getElementById(id)
@@ -16,10 +16,10 @@ let paired = false
 let selectedGame = false
 let joining = false
 let busy = false
-let sound = true
 let attackTimer
 let settleTimer
 let lastRemoteSound = { slide: -Infinity, impact: -Infinity }
+let audioPreview = 0
 
 const gameTable = mountTable({ act, rattle })
 const card = document.createElement('button')
@@ -340,12 +340,61 @@ $('copy').addEventListener('click', async () => {
   setTimeout(() => { $('copy').textContent = '复制' }, 2000)
 })
 $('sound').addEventListener('click', () => {
-  unlockAudio()
-  sound = !sound
-  muteSound(!sound)
-  $('sound').textContent = sound ? '音效开启' : '音效关闭'
-  $('sound').setAttribute('aria-pressed', String(sound))
+  const { enabled, state } = getAudioStatus()
+  if (enabled && state === 'running') muteSound(true)
+  else enableAudio()
 })
+$('sound-test').addEventListener('click', enableAudio)
+
+function enableAudio() {
+  const preview = ++audioPreview
+  muteSound(false)
+  unlockAudio().then(ready => {
+    if (ready && preview === audioPreview) {
+      playDrag(6 / 24, 0.6, 0, true)
+      const notice = $('audio-notice')
+      notice.textContent = '已播放试听音。若听不到，请检查静音模式和媒体音量，或用 Safari 打开。'
+      notice.hidden = false
+    }
+  })
+}
+
+onAudioStatusChange(({ enabled, state }) => {
+  const ready = enabled && state === 'running'
+  const unavailable = state === 'unavailable'
+  let label = '开启音效'
+  if (enabled && state !== 'idle') label = ready ? '关闭音效' : '恢复音效'
+  if (unavailable) label = '音效不可用'
+  if ($('sound').textContent !== label) $('sound').textContent = label
+  $('sound').disabled = unavailable
+  $('sound-test').disabled = unavailable
+  $('sound').setAttribute('aria-pressed', String(ready))
+  let notice = ''
+  if (unavailable) notice = '当前浏览器无法播放音效，请用 Safari 或 Chrome 打开。'
+  else if (enabled && state === 'idle') notice = '首次使用可点「试听」确认手机能发声。'
+  else if (enabled && !ready) notice = '音效已暂停，点「恢复音效」继续。微信中仍无声时，请检查静音模式和媒体音量，或用 Safari 打开。'
+  const status = $('audio-notice')
+  if (status.textContent !== notice) status.textContent = notice
+  status.hidden = !notice
+})
+
+function unlockFromGesture(event) {
+  if (event.target?.closest?.('#sound, #sound-test')) return
+  unlockAudio()
+}
+
+document.addEventListener('pointerup', unlockFromGesture, { passive: true })
+if (!window.PointerEvent) document.addEventListener('touchend', unlockFromGesture, { passive: true })
+document.addEventListener('keydown', unlockFromGesture)
+function recoverAudio() {
+  if (getAudioStatus().state !== 'idle') unlockAudio()
+}
+
+document.addEventListener('WeixinJSBridgeReady', recoverAudio)
+document.addEventListener('visibilitychange', () => {
+  if (!document.hidden) recoverAudio()
+})
+window.addEventListener('pageshow', recoverAudio)
 
 const invitation = normalizeCode(new URLSearchParams(location.search).get('room') ?? '')
 if (validCode(invitation)) {

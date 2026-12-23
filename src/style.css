@@ -43,6 +43,15 @@ h1, h2, h3, p { margin: 0; }
 .top-actions { gap: 7px; flex-wrap: wrap; justify-content: end; }
 .top-actions .quiet { border-color: var(--line); background: var(--paper); border-radius: 100px; }
 .top-actions .quiet:hover { background: var(--petal); }
+.audio-notice {
+  max-width: 1160px;
+  margin: 10px auto 0;
+  padding: 9px 13px;
+  background: var(--petal);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.5;
+}
 
 main { max-width: 1224px; margin: auto; padding: 42px 32px 52px; }
 .home {
@@ -341,6 +350,7 @@ main:has(.game:not([hidden])) { padding-top: 14px; }
   .brand { font-size: 17px; }
   .brand-mark { width: 29px; height: 29px; }
   main { padding: 18px 15px 32px; }
+  .audio-notice { margin-inline: 15px; }
   .home { grid-template-columns: 1fr; gap: 15px; }
   .home-content { padding: 12px 0 0; }
   .home h1 { font-size: clamp(43px, 9vw, 66px); }

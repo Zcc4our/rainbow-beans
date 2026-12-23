@@ -2,64 +2,143 @@ let context
 let slide
 let clink
 let output
+let master
 let muted = false
+let failed = false
+let statusListener
+
+export function getAudioStatus() {
+  let state = context?.state ?? 'idle'
+  if (!window.AudioContext && !window.webkitAudioContext) state = 'unavailable'
+  else if (failed && state !== 'running') state = 'blocked'
+  return { enabled: !muted, state }
+}
+
+function notifyStatus() {
+  statusListener?.(getAudioStatus())
+}
+
+export function onAudioStatusChange(listener) {
+  statusListener = listener
+  notifyStatus()
+}
 
 export function unlockAudio() {
-  if (!context) {
-    const Audio = window.AudioContext || window.webkitAudioContext
-    if (!Audio) return
-    context = new Audio()
-    const rate = context.sampleRate
-    slide = context.createBuffer(1, Math.ceil(rate * 0.28), rate)
-    clink = context.createBuffer(1, Math.ceil(rate * 0.1), rate)
-    const grains = slide.getChannelData(0)
-    const taps = clink.getChannelData(0)
-    let grit = 0
-    let contactStart = 0
-    let nextContact = 0
-    let pitch = 0
-    let pressure = 0
-    for (let index = 0; index < grains.length; index++) {
-      if (index >= nextContact) {
-        contactStart = index
-        nextContact = index + Math.round(rate * (0.012 + Math.random() * 0.019))
-        pitch = 780 + Math.random() * 410
-        pressure = 0.44 + Math.random() * 0.34
+  if (muted) return Promise.resolve(false)
+  try {
+    // Supported iOS browsers can route game audio through the media session.
+    try {
+      if (navigator.audioSession && navigator.audioSession.type !== 'playback') {
+        navigator.audioSession.type = 'playback'
       }
-      const noise = Math.random() * 2 - 1
-      grit = grit * 0.79 + noise * 0.21
-      const time = (index - contactStart) / rate
-      // Brief, damped contacts in the grain sit above a soft, continuous scrape.
-      const contact = (1 - Math.exp(-time / 0.0005)) * Math.exp(-time / 0.0038)
-      const shell = Math.sin(2 * Math.PI * pitch * time) * 0.42
-        + Math.sin(2 * Math.PI * pitch * 1.72 * time) * 0.16
-      grains[index] = grit * 0.18 + (shell + grit * 0.24) * contact * pressure
+    } catch {
+      // Other browsers continue using their default audio session.
     }
-    for (let index = 0; index < taps.length; index++) {
-      const time = index / rate
-      const noise = (Math.random() * 2 - 1) * 0.46 * Math.exp(-time / 0.003)
-      const ring = Math.sin(2 * Math.PI * 1160 * time) * 0.24 + Math.sin(2 * Math.PI * 1930 * time) * 0.13
-      taps[index] = noise + ring * Math.exp(-time / 0.015)
+    if (!context || context.state === 'closed') {
+      const Audio = window.AudioContext || window.webkitAudioContext
+      if (!Audio) {
+        notifyStatus()
+        return Promise.resolve(false)
+      }
+      context = new Audio()
+      const rate = context.sampleRate
+      slide = context.createBuffer(1, Math.ceil(rate * 0.28), rate)
+      clink = context.createBuffer(1, Math.ceil(rate * 0.1), rate)
+      const grains = slide.getChannelData(0)
+      const taps = clink.getChannelData(0)
+      let grit = 0
+      let contactStart = 0
+      let nextContact = 0
+      let pitch = 0
+      let pressure = 0
+      for (let index = 0; index < grains.length; index++) {
+        if (index >= nextContact) {
+          contactStart = index
+          nextContact = index + Math.round(rate * (0.012 + Math.random() * 0.019))
+          pitch = 780 + Math.random() * 410
+          pressure = 0.44 + Math.random() * 0.34
+        }
+        const noise = Math.random() * 2 - 1
+        grit = grit * 0.79 + noise * 0.21
+        const time = (index - contactStart) / rate
+        // Brief, damped contacts in the grain sit above a soft, continuous scrape.
+        const contact = (1 - Math.exp(-time / 0.0005)) * Math.exp(-time / 0.0038)
+        const shell = Math.sin(2 * Math.PI * pitch * time) * 0.42
+          + Math.sin(2 * Math.PI * pitch * 1.72 * time) * 0.16
+        grains[index] = grit * 0.18 + (shell + grit * 0.24) * contact * pressure
+      }
+      for (let index = 0; index < taps.length; index++) {
+        const time = index / rate
+        const noise = (Math.random() * 2 - 1) * 0.46 * Math.exp(-time / 0.003)
+        const ring = Math.sin(2 * Math.PI * 1160 * time) * 0.24 + Math.sin(2 * Math.PI * 1930 * time) * 0.13
+        taps[index] = noise + ring * Math.exp(-time / 0.015)
+      }
+      output = context.createDynamicsCompressor()
+      output.threshold.value = -16
+      output.knee.value = 12
+      output.ratio.value = 5
+      output.attack.value = 0.004
+      output.release.value = 0.09
+      master = context.createGain()
+      master.gain.value = 0.7
+      output.connect(master).connect(context.destination)
+      const audio = context
+      audio.addEventListener('statechange', () => {
+        if (audio !== context) return
+        if (audio.state === 'running') failed = false
+        notifyStatus()
+      })
+      primeAudio()
     }
-    output = context.createDynamicsCompressor()
-    output.threshold.value = -16
-    output.knee.value = 12
-    output.ratio.value = 5
-    output.attack.value = 0.004
-    output.release.value = 0.09
-    const headroom = context.createGain()
-    headroom.gain.value = 0.7
-    output.connect(headroom).connect(context.destination)
+    const audio = context
+    if (audio.state === 'running') {
+      failed = false
+      notifyStatus()
+      return Promise.resolve(true)
+    }
+    // resume() is called directly during the tap, before awaiting its result.
+    const resuming = audio.resume()
+    primeAudio()
+    notifyStatus()
+    return resuming.then(() => {
+      if (audio !== context) return false
+      failed = audio.state !== 'running'
+      notifyStatus()
+      return audio.state === 'running'
+    }).catch(() => {
+      if (audio !== context) return false
+      failed = true
+      notifyStatus()
+      return false
+    })
+  } catch {
+    failed = true
+    notifyStatus()
+    return Promise.resolve(false)
   }
-  if (context.state === 'suspended') context.resume().catch(() => {})
+}
+
+function primeAudio() {
+  const source = context.createBufferSource()
+  source.buffer = context.createBuffer(1, 1, context.sampleRate)
+  source.connect(output)
+  source.start()
 }
 
 export function muteSound(value) {
   muted = value
+  if (master && context.state !== 'closed') {
+    master.gain.setTargetAtTime(value ? 0 : 0.7, context.currentTime, 0.01)
+  }
+  notifyStatus()
 }
 
 export function playDrag(weight, speed, pan = 0, impact = false) {
-  if (muted || context?.state !== 'running') return
+  if (muted) return
+  if (context?.state !== 'running') {
+    notifyStatus()
+    return
+  }
   const now = context.currentTime
   const mass = 0.1 + 0.75 * weight ** 0.72
   const energy = impact ? 0.38 + speed * 0.57 : 0.11 + 0.89 * speed ** 1.15
