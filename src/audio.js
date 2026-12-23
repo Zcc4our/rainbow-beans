@@ -6,6 +6,7 @@ let master
 let muted = false
 let failed = false
 let statusListener
+let reportedStatus
 
 export function getAudioStatus() {
   let state = context?.state ?? 'idle'
@@ -15,11 +16,16 @@ export function getAudioStatus() {
 }
 
 function notifyStatus() {
-  statusListener?.(getAudioStatus())
+  const status = getAudioStatus()
+  const key = `${status.enabled}:${status.state}`
+  if (key === reportedStatus) return
+  reportedStatus = key
+  statusListener?.(status)
 }
 
 export function onAudioStatusChange(listener) {
   statusListener = listener
+  reportedStatus = undefined
   notifyStatus()
 }
 

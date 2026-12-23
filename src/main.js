@@ -61,6 +61,7 @@ function show(section) {
   const changed = current.hidden
   for (const name of sections) $(name).hidden = name !== section
   if (changed) {
+    renderAudioStatus(getAudioStatus())
     const title = current.querySelector('h1')
     title.tabIndex = -1
     queueMicrotask(() => {
@@ -359,7 +360,7 @@ function enableAudio() {
   })
 }
 
-onAudioStatusChange(({ enabled, state }) => {
+function renderAudioStatus({ enabled, state }) {
   const ready = enabled && state === 'running'
   const unavailable = state === 'unavailable'
   let label = '开启音效'
@@ -376,7 +377,8 @@ onAudioStatusChange(({ enabled, state }) => {
   const status = $('audio-notice')
   if (status.textContent !== notice) status.textContent = notice
   status.hidden = !notice
-})
+}
+onAudioStatusChange(renderAudioStatus)
 
 function unlockFromGesture(event) {
   if (event.target?.closest?.('#sound, #sound-test')) return
