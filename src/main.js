@@ -20,7 +20,6 @@ let busy = false
 let attackTimer
 let settleTimer
 let lastRemoteSound = { slide: -Infinity, impact: -Infinity }
-let audioPreview = 0
 let localView = null
 
 const gameTable = mountTable({ act, rattle })
@@ -179,7 +178,6 @@ function render() {
   $('leave').hidden = !inRoom && !busy
   $('leave').textContent = inRoom ? '离开房间' : '取消连接'
   $('local-back').hidden = !localView
-  document.title = localView === 'reaction' ? '小屋 · 反应力' : localView === 'local-games' ? '小屋 · 本地小游戏' : '小屋 · 彩虹豆'
   if (localView) {
     show(localView)
   } else if (!inRoom) {
@@ -363,22 +361,11 @@ $('copy').addEventListener('click', async () => {
 $('sound').addEventListener('click', () => {
   const { enabled, state } = getAudioStatus()
   if (enabled && state === 'running') muteSound(true)
-  else enableAudio()
+  else {
+    muteSound(false)
+    unlockAudio()
+  }
 })
-$('sound-test').addEventListener('click', enableAudio)
-
-function enableAudio() {
-  const preview = ++audioPreview
-  muteSound(false)
-  unlockAudio().then(ready => {
-    if (ready && preview === audioPreview) {
-      playDrag(6 / 24, 0.6, 0, true)
-      const notice = $('audio-notice')
-      notice.textContent = '已播放试听音。若听不到，请检查静音模式和媒体音量，或用 Safari 打开。'
-      notice.hidden = false
-    }
-  })
-}
 
 function renderAudioStatus({ enabled, state }) {
   const ready = enabled && state === 'running'
@@ -388,12 +375,10 @@ function renderAudioStatus({ enabled, state }) {
   if (unavailable) label = '音效不可用'
   if ($('sound').textContent !== label) $('sound').textContent = label
   $('sound').disabled = unavailable
-  $('sound-test').disabled = unavailable
   $('sound').setAttribute('aria-pressed', String(ready))
   let notice = ''
   if (unavailable) notice = '当前浏览器无法播放音效，请用 Safari 或 Chrome 打开。'
-  else if (enabled && state === 'idle') notice = '首次使用可点「试听」确认手机能发声。'
-  else if (enabled && !ready) notice = '音效已暂停，点「恢复音效」继续。微信中仍无声时，请检查静音模式和媒体音量，或用 Safari 打开。'
+  else if (enabled && state !== 'idle' && !ready) notice = '音效已暂停，点「恢复音效」继续。微信中仍无声时，请检查静音模式和媒体音量，或用 Safari 打开。'
   const status = $('audio-notice')
   if (status.textContent !== notice) status.textContent = notice
   status.hidden = !notice
@@ -401,7 +386,7 @@ function renderAudioStatus({ enabled, state }) {
 onAudioStatusChange(renderAudioStatus)
 
 function unlockFromGesture(event) {
-  if (event.target?.closest?.('#sound, #sound-test')) return
+  if (event.target?.closest?.('#sound')) return
   unlockAudio()
 }
 
