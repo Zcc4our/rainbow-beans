@@ -3,9 +3,10 @@ import { applyAction, canRattle, colors, command, lobby, requiredBeans } from '.
 import { connectRoom, normalizeCode, roomCode, validCode } from './room.js'
 import { getAudioStatus, muteSound, onAudioStatusChange, playDrag, unlockAudio } from './audio.js'
 import { mountTable } from './table.js'
+import { mountLocalGames } from './reaction.js'
 
 const $ = id => document.getElementById(id)
-const sections = ['home', 'room', 'game', 'result']
+const sections = ['home', 'room', 'game', 'result', 'local-games', 'reaction']
 const colorNames = Object.fromEntries(colors.map(({ id, label }) => [id, label]))
 let state = lobby()
 let session
@@ -20,8 +21,15 @@ let attackTimer
 let settleTimer
 let lastRemoteSound = { slide: -Infinity, impact: -Infinity }
 let audioPreview = 0
+let localView = null
 
 const gameTable = mountTable({ act, rattle })
+const localGames = mountLocalGames({
+  navigate(view) {
+    localView = view
+    render()
+  }
+})
 const card = document.createElement('button')
 card.className = 'game-card feature'
 card.type = 'button'
@@ -170,7 +178,11 @@ function renderResult() {
 function render() {
   $('leave').hidden = !inRoom && !busy
   $('leave').textContent = inRoom ? '离开房间' : '取消连接'
-  if (!inRoom) {
+  $('local-back').hidden = !localView
+  document.title = localView === 'reaction' ? '小屋 · 反应力' : localView === 'local-games' ? '小屋 · 本地小游戏' : '小屋 · 彩虹豆'
+  if (localView) {
+    show(localView)
+  } else if (!inRoom) {
     gameTable.reset()
     show('home')
     $('entry-actions').hidden = joining
@@ -311,7 +323,15 @@ $('show-join').addEventListener('click', () => {
   render()
   $('room-input').focus()
 })
-$('local').addEventListener('click', () => showNotice('本地游戏暂未开发。'))
+$('local').addEventListener('click', () => {
+  localView = 'local-games'
+  render()
+})
+$('local-back').addEventListener('click', () => {
+  localGames.close()
+  localView = localView === 'reaction' ? 'local-games' : null
+  render()
+})
 $('back').addEventListener('click', () => {
   joining = false
   showNotice()

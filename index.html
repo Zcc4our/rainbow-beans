@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="小屋，和搭档在线玩一局彩虹豆。">
+  <meta name="description" content="小屋，和搭档玩本地与联机小游戏。">
   <meta name="theme-color" content="#f8efe4">
   <link rel="icon" href="data:,">
   <title>小屋 · 彩虹豆</title>
@@ -14,6 +14,7 @@
     <div class="top-actions">
       <button class="quiet small" id="sound" type="button" aria-pressed="false">开启音效</button>
       <button class="quiet small" id="sound-test" type="button">试听</button>
+      <button class="quiet small" id="local-back" type="button" hidden>返回</button>
       <button class="quiet small" id="leave" type="button" hidden>离开房间</button>
     </div>
   </header>
@@ -23,7 +24,7 @@
     <section class="home" id="home">
       <div class="home-content">
         <h1>今晚，<br>玩一局。</h1>
-        <p class="intro">发个房间号，和搭档来一局彩虹豆。</p>
+        <p class="intro">选个小游戏，和搭档玩一会儿。</p>
         <div class="entry-actions" id="entry-actions">
           <button class="primary entry" id="create" type="button">创建双人房间 <span aria-hidden="true">＋</span></button>
           <button class="secondary entry" id="show-join" type="button">加入房间</button>
@@ -38,7 +39,68 @@
         <p class="notice" id="home-notice" role="status" hidden></p>
       </div>
       <div class="hero-art" aria-hidden="true">
-        <img src="/src/assets/candy-table.webp" alt="" width="1448" height="1086" fetchpriority="high">
+        <img src="/src/assets/cats-together.webp" alt="" width="1448" height="1086" fetchpriority="high">
+      </div>
+    </section>
+
+    <section id="local-games" class="local-lobby" hidden>
+      <h1>本地小游戏</h1>
+      <div class="local-games-grid">
+        <button id="local-reaction" class="local-game-tile available" type="button">
+          <span class="reaction-tile-art" aria-hidden="true"><i></i><i></i></span>
+          <strong>反应力</strong>
+          <span>单人测反应，双人拼手速</span>
+        </button>
+        <div class="local-game-tile reserved">暂未开放</div>
+        <div class="local-game-tile reserved">暂未开放</div>
+        <div class="local-game-tile reserved">暂未开放</div>
+        <div class="local-game-tile reserved">暂未开放</div>
+      </div>
+    </section>
+
+    <section id="reaction" class="reaction-page" hidden>
+      <div id="reaction-setup">
+        <div class="reaction-mode-switch" role="group" aria-label="反应力游戏模式">
+          <button id="reaction-solo" type="button" aria-pressed="true">单人测试</button>
+          <button id="reaction-duo" type="button" aria-pressed="false">双人同屏</button>
+        </div>
+        <p id="reaction-phone-hint" class="reaction-phone-hint" hidden>双人同屏仅限手机打开，每人使用半个屏幕。</p>
+        <h1>等变色，<br>再出手。</h1>
+        <p id="reaction-rules" class="reaction-rules"></p>
+        <button id="reaction-start" class="reaction-start" type="button">开始 5 轮测试</button>
+      </div>
+      <div id="reaction-summary" class="reaction-summary" hidden>
+        <h2>5 轮平均反应</h2>
+        <p class="reaction-average"><strong id="reaction-average"></strong><span>ms</span></p>
+        <div id="reaction-solo-records"></div>
+        <div class="reaction-result-actions">
+          <button id="reaction-retry" type="button">再测 5 轮</button>
+          <button id="reaction-modes" type="button">选择模式</button>
+        </div>
+      </div>
+      <div id="reaction-stage" class="reaction-stage" data-mode="solo" data-phase="ready" hidden>
+        <div class="reaction-half" data-player="1">
+          <button class="reaction-pad" type="button" aria-label="玩家 2 点击区域">
+            <span class="reaction-meta"></span>
+            <strong class="reaction-pad-title" role="status"></strong>
+            <span class="reaction-pad-detail"></span>
+            <span class="reaction-score"></span>
+          </button>
+          <div class="reaction-duel-records" hidden></div>
+        </div>
+        <div class="reaction-center">
+          <span id="reaction-center-label"></span>
+          <button id="reaction-exit" type="button">退出测试</button>
+        </div>
+        <div class="reaction-half" data-player="0">
+          <button class="reaction-pad" type="button" aria-label="玩家 1 点击区域">
+            <span class="reaction-meta"></span>
+            <strong class="reaction-pad-title" role="status"></strong>
+            <span class="reaction-pad-detail"></span>
+            <span class="reaction-score"></span>
+          </button>
+          <div class="reaction-duel-records" hidden></div>
+        </div>
       </div>
     </section>
 
