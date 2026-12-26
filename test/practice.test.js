@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { practiceBeat, practiceCues, practiceMoment, practiceNote, practiceTap } from '../src/practice-timing.js'
+import { flowerFold, practiceBeat, practiceCues, practiceMoment, practiceNote, practiceTap } from '../src/practice-timing.js'
 import { lyricAt } from '../src/practice-lyrics.js'
 
 test('practice cues leave a lead-in and relaxation gaps at all supported tempos', () => {
@@ -26,6 +26,21 @@ test('practice changes prompts at exact cue boundaries and counts elapsed prompt
   assert.equal(practiceMoment(cues, 4, 30).count, 1)
   assert.equal(practiceMoment(cues, 60, 30).phase, 'complete')
   assert.equal(practiceMoment(cues, 60, 30).progress, 1)
+})
+
+test('petals curl through a short tap, reopen between beats and stay folded through a hold', () => {
+  const cues = [{ at: 1, end: 1.13 }, { at: 1.23, end: 2.5 }]
+  const fold = time => flowerFold(cues, practiceMoment(cues, time, 4))
+  assert.equal(fold(-3), 0)
+  assert.equal(fold(1), 0)
+  assert.ok(fold(1.04) > 0 && fold(1.04) < 1)
+  assert.equal(fold(1.12), 1)
+  assert.ok(fold(1.18) > 0 && fold(1.18) < 1)
+  assert.equal(fold(1.23), 0)
+  assert.equal(fold(1.5), 1)
+  assert.equal(fold(2.5), 1)
+  assert.ok(fold(2.6) > 0 && fold(2.6) < 1)
+  assert.equal(fold(3), 0)
 })
 
 test('recorded cue lead-ins and full-length tracks use their own timing', () => {

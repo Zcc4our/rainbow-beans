@@ -21,6 +21,17 @@ export function practiceMoment(cues, elapsed, duration) {
   }
 }
 
+export function flowerFold(cues, { cue, count, time }) {
+  if (cue) {
+    const closeTime = Math.min(.16, (cue.end - cue.at) * .72)
+    return Math.min(1, (time - cue.at) / closeTime)
+  }
+  const previous = cues[count - 1]
+  if (!previous) return 0
+  const openTime = Math.min(.26, (cues[count]?.at ?? Infinity) - previous.end)
+  return openTime > 0 ? Math.max(0, 1 - (time - previous.end) / openTime) : 0
+}
+
 export function practiceBeat(times, time, bpm = 80) {
   if (times.length < 2) return time * bpm / 60
   let low = 0

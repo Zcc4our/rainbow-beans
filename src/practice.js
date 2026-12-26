@@ -2,14 +2,21 @@ import './practice.css'
 import { practiceBeat, practiceCues, practiceMoment, practiceNote, practiceTap } from './practice-timing.js'
 import { practiceTracks } from './practice-tracks.js'
 import { lyricAt } from './practice-lyrics.js'
+import { mountFlowers } from './practice-flowers.js'
 
 const $ = id => document.getElementById(id)
 
 export function mountPractice({ navigate }) {
-  const audio = $('practice-audio')
+  let drawFlowers
   const songs = $('practice-song')
-  let localUrl
-  let localName
+  const startButton = $('practice-start')
+  const retryButton = $('practice-retry')
+  const status = $('practice-file-status')
+  let localFile
+  let context
+  let buffer
+  let source
+  let loadRequest
   let songName = '无音乐 · 视觉跟练'
   let duration = 30
   let cues = []
@@ -18,62 +25,75 @@ export function mountPractice({ navigate }) {
   let startedAt = 0
   let frame
   let phase = 'setup'
-  let playRequest = 0
-  let loadTimer
 
   for (const track of practiceTracks) songs.add(new Option(track.name, track.id), songs.options[0])
   songs.value = 'morning-beauty'
-  const hasMusic = () => songs.value !== 'none'
+  const clock = () => buffer ? context.currentTime : performance.now() / 1000
+
+  function stop() {
+    cancelAnimationFrame(frame)
+    source?.stop()
+    source?.disconnect()
+    source = null
+  }
 
   function close() {
-    playRequest++
-    cancelAnimationFrame(frame)
-    clearTimeout(loadTimer)
-    audio.pause()
+    stop()
+    loadRequest?.abort()
+    buffer = null
+    context?.close()
+    context = null
     phase = 'setup'
     document.body.classList.remove('practice-active', 'practice-open')
   }
 
   function open() {
-    close()
+    stop()
+    drawFlowers ??= mountFlowers(document.querySelector('.practice-flowers'))
+    phase = 'setup'
+    document.body.classList.remove('practice-active')
     document.body.classList.add('practice-open')
     $('practice-setup').hidden = false
     $('practice-stage').hidden = true
     navigate('practice')
-    selectSong()
+    if (!buffer) selectSong()
   }
 
   function formatTime(seconds) {
     return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds) % 60).padStart(2, '0')}`
   }
 
-  function showMusicInfo() {
-    $('practice-file-status').textContent = `已选：${songName}。完整播放 ${formatTime(duration)}。`
-  }
-
   function draw() {
     const moment = practiceMoment(cues, elapsed, duration)
-    const shownPhase = phase === 'paused' ? 'paused' : phase === 'loading' ? 'loading' : moment.phase
+    const shownPhase = phase === 'running' ? (elapsed < 0 ? 'countdown' : moment.phase) : phase
     $('practice-stage').dataset.phase = shownPhase
-    $('practice-stage').dataset.flower = moment.cue ? 'tight' : 'open'
+    drawFlowers(cues, moment)
+    $('practice-countdown').hidden = shownPhase !== 'countdown'
+    if (shownPhase === 'countdown') {
+      const digit = String(Math.min(3, Math.ceil(-elapsed)))
+      if ($('practice-number').textContent !== digit) $('practice-number').textContent = digit
+      $('practice-countdown').style.setProperty('--progress', `${(1 + elapsed / 3) * 100}%`)
+    }
     $('practice-time').textContent = `${formatTime(moment.time)} / ${formatTime(duration)}`
     $('practice-count').textContent = `已播放 ${moment.count} 次提示`
     $('practice-progress').style.width = `${moment.progress * 100}%`
     $('practice-hold').style.strokeDasharray = `${moment.cue?.tap ? 0 : moment.hold} 1`
     const labels = {
+      countdown: ['', ''],
       prepare: ['准备', '提示落到圆环时夹紧'],
       tight: ['夹紧', moment.cue?.tap ? '瞬间夹紧，随后放松' : '保持至长条结束'],
       relax: ['放松', '等下一个金色提示'],
       paused: ['已暂停', '点击继续，从这里接着练'],
-      loading: ['准备音乐', '正在等待音频播放'],
+      loading: ['准备音乐', '正在启动播放'],
       complete: ['跟练结束', '提示次数按播放进度记录，不代表动作完成情况']
     }
     const [title, detail] = labels[shownPhase]
     if ($('practice-cue').textContent !== title) $('practice-cue').textContent = title
     if ($('practice-cue-detail').textContent !== detail) $('practice-cue-detail').textContent = detail
     $('practice-pause').textContent = phase === 'paused' ? '继续' : '暂停'
-    $('practice-pause').hidden = phase === 'complete'
+    $('practice-pause').hidden = phase === 'complete' || shownPhase === 'countdown'
     $('practice-again').hidden = phase !== 'complete'
+    if (shownPhase === 'countdown') return
     const lyrics = selectedTrack?.lyrics ?? []
     $('practice-lyrics').hidden = !lyrics.length
     if (lyrics.length) {
@@ -99,8 +119,7 @@ export function mountPractice({ navigate }) {
   }
 
   function finish() {
-    cancelAnimationFrame(frame)
-    audio.pause()
+    stop()
     elapsed = duration
     phase = 'complete'
     draw()
@@ -108,7 +127,7 @@ export function mountPractice({ navigate }) {
 
   function tick() {
     if (phase !== 'running') return
-    elapsed = hasMusic() ? audio.currentTime : (performance.now() - startedAt) / 1000
+    elapsed = clock() - startedAt
     if (elapsed >= duration) { finish(); return }
     draw()
     frame = requestAnimationFrame(tick)
@@ -116,42 +135,44 @@ export function mountPractice({ navigate }) {
 
   function pause(message) {
     if (!['running', 'loading'].includes(phase)) return
-    if (phase === 'running') elapsed = hasMusic() ? audio.currentTime : (performance.now() - startedAt) / 1000
-    playRequest++
-    cancelAnimationFrame(frame)
-    audio.pause()
+    if (phase === 'running') elapsed = clock() - startedAt
+    stop()
     phase = 'paused'
     draw()
     if (message) $('practice-cue-detail').textContent = message
   }
 
   async function run() {
-    const request = ++playRequest
     phase = 'loading'
-    draw()
-    if (hasMusic()) {
-      try { await audio.play() }
-      catch {
-        if (request === playRequest) {
-          pause('音乐未能播放。可点击继续重试，或退出重新选择音频。')
-        }
+    if (buffer && context.state !== 'running') {
+      draw()
+      const activeContext = context
+      try {
+        await activeContext.resume()
+      } catch {
+        if (context === activeContext && phase === 'loading') pause('音乐未能播放，请点击继续重试。')
         return
       }
+      if (context !== activeContext) return
     }
-    if (request !== playRequest || document.hidden || phase !== 'loading') {
-      if (phase !== 'running') audio.pause()
-      return
+    if (phase !== 'loading' || document.hidden) return
+    const now = clock()
+    startedAt = now - elapsed
+    if (buffer) {
+      // Schedule against the same clock that drives the countdown and notes.
+      source = context.createBufferSource()
+      source.buffer = buffer
+      source.connect(context.destination)
+      source.start(Math.max(now, startedAt), Math.max(0, elapsed))
     }
-    startedAt = performance.now() - elapsed * 1000
     phase = 'running'
     tick()
   }
 
   function start() {
-    cancelAnimationFrame(frame)
-    audio.pause()
-    elapsed = 0
-    if (hasMusic()) audio.currentTime = 0
+    if (songs.value !== 'none' && !buffer) return
+    stop()
+    elapsed = -3
     cues = (selectedTrack?.cues ?? practiceCues(80, duration)).map(cue => ({
       ...cue,
       tap: practiceTap(cue),
@@ -180,76 +201,92 @@ export function mountPractice({ navigate }) {
     run()
   }
 
-  function selectMusic(url, name, track = null) {
-    clearTimeout(loadTimer)
-    playRequest++
-    audio.pause()
-    audio.removeAttribute('src')
+  async function selectSong() {
+    loadRequest?.abort()
+    const request = new AbortController()
+    loadRequest = request
+    buffer = null
     duration = 30
-    songName = name
-    selectedTrack = track
-    $('practice-lyrics-note').hidden = !track
-    $('practice-start').disabled = Boolean(url)
-    $('practice-start').textContent = url ? '正在读取音频…' : '开始 30 秒跟练'
-    $('practice-file-status').textContent = url ? '正在读取音频…' : '本地文件只在此设备播放，不会上传。'
-    if (url) {
-      audio.src = url
-      loadTimer = setTimeout(() => {
-        if (!audio.readyState) $('practice-file-status').textContent = '音频读取时间较长，请更换文件，或选择无音乐跟练。'
-      }, 8000)
+    selectedTrack = practiceTracks.find(item => item.id === songs.value)
+    $('practice-lyrics-note').hidden = !selectedTrack
+    retryButton.hidden = true
+    startButton.hidden = false
+    if (songs.value === 'none') {
+      songName = '无音乐 · 视觉跟练'
+      startButton.disabled = false
+      startButton.textContent = '开始 30 秒跟练'
+      status.textContent = '本地文件只在此设备播放，不会上传。'
+      return
     }
-    audio.load()
+
+    const track = selectedTrack
+    songName = track?.name ?? localFile.name
+    startButton.disabled = true
+    startButton.textContent = '正在准备歌曲…'
+    status.textContent = track ? '正在加载完整歌曲…' : '正在读取本地音频…'
+    const Audio = window.AudioContext || window.webkitAudioContext
+    if (!Audio) {
+      status.textContent = '当前浏览器不支持音频预解码，请换用其他浏览器或选择无音乐跟练。'
+      startButton.textContent = '无法播放音乐'
+      return
+    }
+    try {
+      if (!context) {
+        try {
+          if (navigator.audioSession) navigator.audioSession.type = 'playback'
+        } catch { /* Embedded browsers may manage their own audio session. */ }
+        context = new Audio()
+        context.onstatechange = () => {
+          if (buffer && (context.state === 'interrupted' || context.state === 'suspended')) pause()
+        }
+      }
+      let bytes
+      if (track) {
+        const response = await fetch(track.src, { signal: request.signal })
+        if (response.status !== 200) throw new Error('Incomplete audio')
+        bytes = await response.arrayBuffer()
+        if (bytes.byteLength !== track.byteLength) throw new Error('Incomplete audio')
+      } else {
+        bytes = await localFile.arrayBuffer()
+      }
+      if (request.signal.aborted) return
+      status.textContent = '正在准备播放…'
+      const decoded = await context.decodeAudioData(bytes)
+      if (request.signal.aborted) return
+      if (decoded.duration < 6) {
+        status.textContent = '请选择至少 6 秒的普通音频文件。'
+        startButton.textContent = '音频过短'
+        return
+      }
+      buffer = decoded
+      duration = buffer.duration
+      status.textContent = `已就绪 · ${songName} · ${formatTime(duration)}`
+      startButton.textContent = `开始完整跟练 · ${formatTime(duration)}`
+      startButton.disabled = false
+    } catch {
+      if (request.signal.aborted) return
+      status.textContent = track ? '歌曲加载失败，请重试或选择无音乐跟练。' : '音频读取失败，请重试或更换文件。'
+      startButton.hidden = true
+      retryButton.hidden = false
+    }
   }
 
-  function selectSong() {
-    if (songs.value === 'local') { selectMusic(localUrl, localName); return }
-    const track = practiceTracks.find(item => item.id === songs.value)
-    selectMusic(track?.src, track?.name ?? '无音乐 · 视觉跟练', track)
-  }
+  retryButton.addEventListener('click', selectSong)
   songs.addEventListener('change', selectSong)
   $('practice-file').addEventListener('change', event => {
     const file = event.target.files[0]
     if (!file) return
-    if (localUrl) URL.revokeObjectURL(localUrl)
-    localUrl = URL.createObjectURL(file)
-    localName = file.name
+    localFile = file
     let option = songs.querySelector('[value="local"]')
     if (!option) { option = new Option('', 'local'); songs.add(option) }
     option.textContent = file.name
     songs.value = 'local'
-    selectMusic(localUrl, file.name)
+    selectSong()
     event.target.value = ''
   })
-  audio.addEventListener('loadedmetadata', () => {
-    clearTimeout(loadTimer)
-    if (!hasMusic()) return
-    if (!Number.isFinite(audio.duration) || audio.duration < 6) {
-      $('practice-file-status').textContent = '请选择至少 6 秒的普通音频文件。'
-      return
-    }
-    duration = audio.duration
-    $('practice-start').disabled = false
-    $('practice-start').textContent = `开始完整跟练 · ${formatTime(duration)}`
-    showMusicInfo()
-  })
-  audio.addEventListener('error', () => {
-    clearTimeout(loadTimer)
-    if (!hasMusic()) return
-    $('practice-file-status').textContent = '无法读取这个音频，请更换 MP3、M4A 或 WAV 文件。'
-    $('practice-start').disabled = true
-    pause('音乐读取失败，请退出重新选择音频。')
-  })
-  audio.addEventListener('ended', () => { if (phase === 'running') finish() })
-  audio.addEventListener('seeked', () => {
-    if (phase === 'paused') { elapsed = audio.currentTime; draw() }
-  })
-  audio.addEventListener('pause', () => {
-    if (phase !== 'running') return
-    if (audio.ended) finish()
-    else pause('音乐已暂停，点击继续。')
-  })
+
   $('local-practice').addEventListener('click', open)
-  $('practice-start').addEventListener('click', start)
+  startButton.addEventListener('click', start)
   $('practice-pause').addEventListener('click', () => { if (phase === 'paused') run(); else pause() })
   $('practice-again').addEventListener('click', start)
   $('practice-exit').addEventListener('click', open)
@@ -257,15 +294,5 @@ export function mountPractice({ navigate }) {
   window.addEventListener('blur', () => pause())
   window.addEventListener('resize', () => { if (phase !== 'setup') draw() })
 
-  for (let flower = 0; flower < 6; flower++) {
-    const blossom = document.createElement('span')
-    blossom.className = 'practice-flower'
-    for (let petal = 0; petal < 24; petal++) {
-      const leaf = document.createElement('i')
-      leaf.style.setProperty('--petal-angle', `${petal * 15}deg`)
-      blossom.append(leaf)
-    }
-    document.querySelector('.practice-flowers').append(blossom)
-  }
   return { close }
 }
