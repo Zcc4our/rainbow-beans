@@ -98,7 +98,8 @@ export function mountPractice({ navigate }) {
     $('practice-lyrics').hidden = !lyrics.length
     if (lyrics.length) {
       const line = lyricAt(lyrics, moment.time)
-      if ($('practice-lyric-current').textContent !== (line.current || '…')) $('practice-lyric-current').textContent = line.current || '…'
+      const current = line.current || (line.next ? '…' : '')
+      if ($('practice-lyric-current').textContent !== current) $('practice-lyric-current').textContent = current
       if ($('practice-lyric-next').textContent !== line.next) $('practice-lyric-next').textContent = line.next
     }
     const height = $('practice-field').clientHeight
@@ -208,7 +209,6 @@ export function mountPractice({ navigate }) {
     buffer = null
     duration = 30
     selectedTrack = practiceTracks.find(item => item.id === songs.value)
-    $('practice-lyrics-note').hidden = !selectedTrack
     retryButton.hidden = true
     startButton.hidden = false
     if (songs.value === 'none') {
