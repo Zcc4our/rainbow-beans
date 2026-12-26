@@ -119,9 +119,7 @@
           <select id="practice-song"><option value="none">无音乐 · 视觉跟练</option></select>
           <label class="practice-file" for="practice-file">选择本地音频<input id="practice-file" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac"></label>
           <p id="practice-file-status" class="practice-note" role="status">本地文件只在此设备播放，不会上传。</p>
-          <label for="practice-tempo">提示节奏 <output id="practice-tempo-value">80 BPM</output></label>
-          <input id="practice-tempo" type="range" min="50" max="120" step="1" value="80">
-          <p class="practice-note">每四拍出现一次提示，长条表示保持。可按音乐节奏手动调节。</p>
+          <p class="practice-note" id="practice-lyrics-note" hidden>歌词为音频自动转写版，可能有识别误差。</p>
           <button id="practice-start" class="practice-primary" type="button">开始 30 秒跟练</button>
           <p class="practice-note">跟练仅提供计时提示，不能检测实际动作；如有不适请停止。</p>
         </div>
@@ -134,6 +132,7 @@
           <div class="practice-progress"><span id="practice-progress"></span></div>
           <p><span id="practice-time">0:00 / 0:30</span><span id="practice-count">已播放 0 次提示</span></p>
         </header>
+        <div class="practice-lyrics" id="practice-lyrics" aria-label="同步歌词" hidden><p id="practice-lyric-current"></p><p id="practice-lyric-next"></p></div>
         <div class="practice-field" id="practice-field" aria-hidden="true">
           <div class="practice-lane"><div id="practice-notes"></div></div>
           <div class="practice-target"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="practice-hold" cx="50" cy="50" r="46" pathLength="1"/></svg><i></i></div>

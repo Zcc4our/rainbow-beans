@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { practiceCues, practiceMoment } from '../src/practice-timing.js'
+import { lyricAt } from '../src/practice-lyrics.js'
 
 test('practice cues leave a lead-in and relaxation gaps at all supported tempos', () => {
   for (const bpm of [50, 80, 120]) {
@@ -25,4 +26,23 @@ test('practice changes prompts at exact cue boundaries and counts elapsed prompt
   assert.equal(practiceMoment(cues, 4, 30).count, 1)
   assert.equal(practiceMoment(cues, 60, 30).phase, 'complete')
   assert.equal(practiceMoment(cues, 60, 30).progress, 1)
+})
+
+test('recorded cue lead-ins and full-length tracks use their own timing', () => {
+  const cues = [{ at: 3.35, end: 4.2, beats: 1 }, { at: 62.4, end: 64, beats: 2 }]
+  assert.equal(practiceMoment(cues, 3.1, 129.48).phase, 'prepare')
+  assert.equal(practiceMoment(cues, 3.35, 129.48).phase, 'tight')
+  assert.equal(practiceMoment(cues, 63, 129.48).phase, 'tight')
+  assert.equal(practiceMoment(cues, 129, 129.48).phase, 'relax')
+  assert.equal(practiceMoment(cues, 129.48, 129.48).phase, 'complete')
+})
+
+test('lyrics follow audio timestamps, clear in gaps and handle a new playback position', () => {
+  const lines = [{ at: 1, end: 3, text: '测试第一句' }, { at: 4, end: 6, text: '测试第二句' }]
+  assert.deepEqual(lyricAt(lines, 0), { current: '', next: '测试第一句' })
+  assert.equal(lyricAt(lines, 1).current, '测试第一句')
+  assert.deepEqual(lyricAt(lines, 3), { current: '', next: '测试第二句' })
+  assert.equal(lyricAt(lines, 5).current, '测试第二句')
+  assert.equal(lyricAt(lines, 1).current, '测试第一句')
+  assert.deepEqual(lyricAt([], 5), { current: '', next: '' })
 })

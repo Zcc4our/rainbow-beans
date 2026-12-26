@@ -1,6 +1,7 @@
 import './practice.css'
 import { practiceCues, practiceMoment } from './practice-timing.js'
 import { practiceTracks } from './practice-tracks.js'
+import { lyricAt } from './practice-lyrics.js'
 
 const $ = id => document.getElementById(id)
 
@@ -12,6 +13,7 @@ export function mountPractice({ navigate }) {
   let songName = '无音乐 · 视觉跟练'
   let duration = 30
   let cues = []
+  let selectedTrack = null
   let elapsed = 0
   let startedAt = 0
   let frame
@@ -40,7 +42,11 @@ export function mountPractice({ navigate }) {
   }
 
   function formatTime(seconds) {
-    return `0:${String(Math.floor(seconds)).padStart(2, '0')}`
+    return `${Math.floor(seconds / 60)}:${String(Math.floor(seconds) % 60).padStart(2, '0')}`
+  }
+
+  function showMusicInfo() {
+    $('practice-file-status').textContent = `已选：${songName}。完整播放 ${formatTime(duration)}。`
   }
 
   function draw() {
@@ -65,6 +71,13 @@ export function mountPractice({ navigate }) {
     $('practice-pause').textContent = phase === 'paused' ? '继续' : '暂停'
     $('practice-pause').hidden = phase === 'complete'
     $('practice-again').hidden = phase !== 'complete'
+    const lyrics = selectedTrack?.lyrics ?? []
+    $('practice-lyrics').hidden = !lyrics.length
+    if (lyrics.length) {
+      const line = lyricAt(lyrics, moment.time)
+      if ($('practice-lyric-current').textContent !== (line.current || '…')) $('practice-lyric-current').textContent = line.current || '…'
+      if ($('practice-lyric-next').textContent !== line.next) $('practice-lyric-next').textContent = line.next
+    }
     const height = $('practice-field').clientHeight
     const speed = height / 3
     for (let index = 0; index < cues.length; index++) {
@@ -132,7 +145,7 @@ export function mountPractice({ navigate }) {
     audio.pause()
     elapsed = 0
     if (hasMusic()) audio.currentTime = 0
-    cues = practiceCues(Number($('practice-tempo').value), duration)
+    cues = selectedTrack?.cues ?? practiceCues(80, duration)
     $('practice-notes').replaceChildren(...cues.map(() => {
       const note = document.createElement('span')
       note.textContent = '夹'
@@ -145,13 +158,15 @@ export function mountPractice({ navigate }) {
     run()
   }
 
-  function selectMusic(url, name) {
+  function selectMusic(url, name, track = null) {
     clearTimeout(loadTimer)
     playRequest++
     audio.pause()
     audio.removeAttribute('src')
     duration = 30
     songName = name
+    selectedTrack = track
+    $('practice-lyrics-note').hidden = !track
     $('practice-start').disabled = Boolean(url)
     $('practice-start').textContent = '开始 30 秒跟练'
     $('practice-file-status').textContent = url ? '正在读取音频…' : '本地文件只在此设备播放，不会上传。'
@@ -167,11 +182,7 @@ export function mountPractice({ navigate }) {
   songs.addEventListener('change', () => {
     if (songs.value === 'local') { selectMusic(localUrl, localName); return }
     const track = practiceTracks.find(item => item.id === songs.value)
-    selectMusic(track?.src, track?.name ?? '无音乐 · 视觉跟练')
-    if (track) {
-      $('practice-tempo').value = track.bpm
-      $('practice-tempo').dispatchEvent(new Event('input'))
-    }
+    selectMusic(track?.src, track?.name ?? '无音乐 · 视觉跟练', track)
   })
   $('practice-file').addEventListener('change', event => {
     const file = event.target.files[0]
@@ -193,10 +204,10 @@ export function mountPractice({ navigate }) {
       $('practice-file-status').textContent = '请选择至少 6 秒的普通音频文件。'
       return
     }
-    duration = Math.min(30, Math.floor(audio.duration))
+    duration = audio.duration
     $('practice-start').disabled = false
-    $('practice-start').textContent = `开始 ${duration} 秒跟练`
-    $('practice-file-status').textContent = `已选：${songName}。使用前 ${duration} 秒，提示节奏可手动调整。`
+    $('practice-start').textContent = `开始完整跟练 · ${formatTime(duration)}`
+    showMusicInfo()
   })
   audio.addEventListener('error', () => {
     clearTimeout(loadTimer)
@@ -210,9 +221,6 @@ export function mountPractice({ navigate }) {
     if (phase !== 'running') return
     if (audio.ended) finish()
     else pause('音乐已暂停，点击继续。')
-  })
-  $('practice-tempo').addEventListener('input', () => {
-    $('practice-tempo-value').textContent = `${$('practice-tempo').value} BPM`
   })
   $('local-practice').addEventListener('click', open)
   $('practice-start').addEventListener('click', start)

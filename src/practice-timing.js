@@ -12,7 +12,7 @@ export function practiceCues(bpm, duration = 30) {
 export function practiceMoment(cues, elapsed, duration) {
   const time = Math.max(0, Math.min(elapsed, duration))
   const cue = cues.find(item => time >= item.at && time < item.end)
-  const phase = time >= duration ? 'complete' : cue ? 'tight' : time < 3 ? 'prepare' : 'relax'
+  const phase = time >= duration ? 'complete' : cue ? 'tight' : time < (cues[0]?.at ?? duration) ? 'prepare' : 'relax'
   return {
     time, phase, cue,
     count: cues.filter(item => item.end <= time).length,
