@@ -20,3 +20,23 @@ export function practiceMoment(cues, elapsed, duration) {
     hold: cue ? (time - cue.at) / (cue.end - cue.at) : 0
   }
 }
+
+export function practiceBeat(times, time, bpm = 80) {
+  if (times.length < 2) return time * bpm / 60
+  let low = 0
+  let high = times.length - 1
+  while (high - low > 1) {
+    const mid = Math.floor((low + high) / 2)
+    if (times[mid] <= time) low = mid
+    else high = mid
+  }
+  return low + (time - times[low]) / (times[high] - times[low])
+}
+
+export function practiceNote(fromBeat, toBeat, currentBeat, fieldHeight) {
+  const pixelsPerBeat = fieldHeight / 4
+  return {
+    bottom: (fromBeat - currentBeat) * pixelsPerBeat - 14,
+    height: (toBeat - fromBeat) * pixelsPerBeat + 28
+  }
+}

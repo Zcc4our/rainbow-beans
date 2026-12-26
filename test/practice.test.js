@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { practiceCues, practiceMoment } from '../src/practice-timing.js'
+import { practiceBeat, practiceCues, practiceMoment, practiceNote } from '../src/practice-timing.js'
 import { lyricAt } from '../src/practice-lyrics.js'
 
 test('practice cues leave a lead-in and relaxation gaps at all supported tempos', () => {
@@ -45,4 +45,24 @@ test('lyrics follow audio timestamps, clear in gaps and handle a new playback po
   assert.equal(lyricAt(lines, 5).current, '测试第二句')
   assert.equal(lyricAt(lines, 1).current, '测试第一句')
   assert.deepEqual(lyricAt([], 5), { current: '', next: '' })
+})
+
+test('fall speed follows the recorded beat clock as tempo changes', () => {
+  const beats = [0, 0.5, 1, 1.25, 1.5, 1.75]
+  assert.equal(practiceBeat(beats, 0.25), 0.5)
+  assert.equal(practiceBeat(beats, 1.125), 2.5)
+  const slowDistance = practiceBeat(beats, 0.2) - practiceBeat(beats, 0.1)
+  const fastDistance = practiceBeat(beats, 1.2) - practiceBeat(beats, 1.1)
+  assert.ok(Math.abs(fastDistance - slowDistance * 2) < 1e-9)
+  assert.equal(practiceBeat([], 3, 80), 4)
+})
+
+test('note head and tail centers reach the ring on their exact musical beats', () => {
+  for (const height of [90, 270, 600]) {
+    const begin = practiceNote(4, 6, 4, height)
+    const end = practiceNote(4, 6, 6, height)
+    assert.equal(begin.bottom + 14, 0)
+    assert.equal(end.bottom + end.height - 14, 0)
+    assert.equal(begin.height - 28, height / 2)
+  }
 })

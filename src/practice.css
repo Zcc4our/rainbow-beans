@@ -47,12 +47,12 @@ body.practice-active { overflow: hidden; overscroll-behavior: none; }
 #practice-lyric-current { font-size: 17px; line-height: 1.6; font-weight: 700; color: #edf1f3; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 #practice-lyric-next { font-size: 12px; line-height: 1.5; margin-top: 4px; color: #8e9caa; white-space: nowrap; text-overflow: ellipsis; overflow: hidden; }
 .practice-field { position: relative; flex: 1; min-height: 90px; width: 156px; margin-top: 25px; margin-bottom: 45px; }
-.practice-lane { position: absolute; inset: 0; background: linear-gradient(#ffffff00, #c4d5e408); border-inline: 1px solid #ffffff06; overflow: hidden; }
+.practice-lane { position: absolute; inset: 0; background: linear-gradient(#ffffff00, #c4d5e408); border-inline: 1px solid #ffffff06; }
 .practice-lane::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: repeating-linear-gradient(#ffffff00 0 14px, #ffffff22 14px 19px); }
-#practice-notes { position: absolute; inset: 0; }
-#practice-notes span { position: absolute; left: 30px; width: 96px; display: flex; align-items: end; justify-content: center; border-radius: 18px; background: linear-gradient(#ffc47f33, #ffc47fb8); border: 1px solid #ffd1945c; color: #39271a; font-weight: 900; font-size: 18px; box-shadow: 0 10px 25px #ffb34c13; }
-#practice-notes span::after { content: ''; position: absolute; z-index: -1; bottom: 0; left: -1px; right: -1px; height: 27px; background: linear-gradient(#ffdda2, #ffb25e); border-radius: 18px; }
-.practice-target { position: absolute; bottom: -44px; left: 34px; width: 88px; height: 88px; color: #87cded; border-radius: 50%; background: #87cded0e; box-shadow: 0 0 0 18px #87cded04; }
+#practice-notes { position: absolute; inset: 0; z-index: 2; clip-path: inset(0 -20px -44px); }
+.practice-falling-note { position: absolute; left: 29px; width: 96px; border-radius: 14px; background: linear-gradient(#ffc47f33, #ffc47fb8); color: #39271a; font-weight: 900; font-size: 18px; box-shadow: inset 0 0 0 1px #ffd1945c, 0 10px 25px #ffb34c13; }
+.practice-note-head { position: absolute; bottom: 0; left: 0; right: 0; height: 28px; line-height: 28px; text-align: center; background: linear-gradient(#ffdda2, #ffb25e); border-radius: 14px; box-shadow: inset 0 0 0 1px #ffd1945c; }
+.practice-target { position: absolute; z-index: 1; bottom: -44px; left: 34px; width: 88px; height: 88px; color: #87cded; border-radius: 50%; background: #87cded0e; box-shadow: 0 0 0 18px #87cded04; }
 .practice-target svg { position: absolute; inset: 0; transform: rotate(-90deg); }
 .practice-target circle { stroke: currentColor; stroke-width: 2; fill: none; opacity: .25; }
 .practice-target #practice-hold { opacity: 1; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 1; }
@@ -90,7 +90,8 @@ body.practice-active { overflow: hidden; overscroll-behavior: none; }
   #practice-lyric-current { font-size: 14px; line-height: 1.4; }
   #practice-lyric-next { font-size: 11px; line-height: 1.3; margin-top: 0; }
   .practice-field { width: 126px; margin-top: 6px; margin-bottom: 38px; }
-  #practice-notes span { left: 30px; width: 66px; font-size: 14px; }
+  #practice-notes { clip-path: inset(0 -20px -35px); }
+  .practice-falling-note { left: 29px; width: 66px; font-size: 14px; }
   .practice-target { width: 70px; height: 70px; left: 28px; bottom: -35px; }
   .practice-target i { inset: 28px; }
   .practice-cue { min-height: 58px; padding-top: 0; }

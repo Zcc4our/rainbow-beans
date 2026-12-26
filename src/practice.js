@@ -1,5 +1,5 @@
 import './practice.css'
-import { practiceCues, practiceMoment } from './practice-timing.js'
+import { practiceBeat, practiceCues, practiceMoment, practiceNote } from './practice-timing.js'
 import { practiceTracks } from './practice-tracks.js'
 import { lyricAt } from './practice-lyrics.js'
 
@@ -79,15 +79,16 @@ export function mountPractice({ navigate }) {
       if ($('practice-lyric-next').textContent !== line.next) $('practice-lyric-next').textContent = line.next
     }
     const height = $('practice-field').clientHeight
-    const speed = height / 3
+    const currentBeat = practiceBeat(selectedTrack?.beatTimes ?? [], moment.time, selectedTrack?.bpm ?? 80)
     for (let index = 0; index < cues.length; index++) {
       const cue = cues[index]
       const note = $('practice-notes').children[index]
-      const bottom = (cue.at - moment.time) * speed
-      const length = Math.max(22, (cue.end - cue.at) * speed)
-      note.hidden = cue.end < moment.time || bottom > height
-      note.style.bottom = `${bottom}px`
-      note.style.height = `${length}px`
+      const layout = practiceNote(cue.fromBeat, cue.toBeat, currentBeat, height)
+      const hidden = layout.bottom > height || layout.bottom + layout.height < -44
+      if (note.hidden !== hidden) note.hidden = hidden
+      if (hidden) continue
+      note.style.bottom = `${layout.bottom}px`
+      note.style.height = `${layout.height}px`
     }
   }
 
@@ -145,10 +146,18 @@ export function mountPractice({ navigate }) {
     audio.pause()
     elapsed = 0
     if (hasMusic()) audio.currentTime = 0
-    cues = selectedTrack?.cues ?? practiceCues(80, duration)
+    cues = (selectedTrack?.cues ?? practiceCues(80, duration)).map(cue => ({
+      ...cue,
+      fromBeat: practiceBeat(selectedTrack?.beatTimes ?? [], cue.at, selectedTrack?.bpm ?? 80),
+      toBeat: practiceBeat(selectedTrack?.beatTimes ?? [], cue.end, selectedTrack?.bpm ?? 80)
+    }))
     $('practice-notes').replaceChildren(...cues.map(() => {
-      const note = document.createElement('span')
-      note.textContent = '夹'
+      const note = document.createElement('div')
+      note.className = 'practice-falling-note'
+      const head = document.createElement('b')
+      head.className = 'practice-note-head'
+      head.textContent = '夹'
+      note.append(head)
       return note
     }))
     $('practice-track-name').textContent = songName
@@ -217,6 +226,9 @@ export function mountPractice({ navigate }) {
     pause('音乐读取失败，请退出重新选择音频。')
   })
   audio.addEventListener('ended', () => { if (phase === 'running') finish() })
+  audio.addEventListener('seeked', () => {
+    if (phase === 'paused') { elapsed = audio.currentTime; draw() }
+  })
   audio.addEventListener('pause', () => {
     if (phase !== 'running') return
     if (audio.ended) finish()
@@ -229,6 +241,7 @@ export function mountPractice({ navigate }) {
   $('practice-exit').addEventListener('click', open)
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause() })
   window.addEventListener('blur', () => pause())
+  window.addEventListener('resize', () => { if (phase !== 'setup') draw() })
 
   for (let flower = 0; flower < 6; flower++) {
     const blossom = document.createElement('span')
