@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { practiceBeat, practiceCues, practiceMoment, practiceNote } from '../src/practice-timing.js'
+import { practiceBeat, practiceCues, practiceMoment, practiceNote, practiceTap } from '../src/practice-timing.js'
 import { lyricAt } from '../src/practice-lyrics.js'
 
 test('practice cues leave a lead-in and relaxation gaps at all supported tempos', () => {
@@ -57,12 +57,33 @@ test('fall speed follows the recorded beat clock as tempo changes', () => {
   assert.equal(practiceBeat([], 3, 80), 4)
 })
 
-test('note head and tail centers reach the ring on their exact musical beats', () => {
+test('long note head disappears on the beat and its tail ends at the ring', () => {
   for (const height of [90, 270, 600]) {
+    const before = practiceNote(4, 6, 3.9, height)
     const begin = practiceNote(4, 6, 4, height)
+    const middle = practiceNote(4, 6, 5, height)
     const end = practiceNote(4, 6, 6, height)
+    assert.equal(before.headVisible, true)
+    assert.equal(begin.headVisible, false)
+    assert.equal(begin.done, false)
     assert.equal(begin.bottom + 14, 0)
-    assert.equal(end.bottom + end.height - 14, 0)
-    assert.equal(begin.height - 28, height / 2)
+    assert.equal(middle.tailHeight, begin.tailHeight / 2)
+    assert.equal(middle.bottom + middle.height - 14 - middle.tailHeight, 0)
+    assert.equal(end.tailHeight, 0)
+    assert.equal(end.done, true)
   }
+})
+
+test('brief cues have no tail and disappear immediately on their hit beat', () => {
+  assert.equal(practiceTap({ at: 1, end: 1.15, beats: 0.7 }), true)
+  assert.equal(practiceTap({ at: 1, end: 1.4, beats: 0.5 }), true)
+  assert.equal(practiceTap({ at: 1, end: 1.5, beats: 1 }), false)
+  assert.equal(practiceTap({ at: 1, end: 1.15, beats: 0.3, kind: 'hold' }), false)
+  assert.equal(practiceTap({ at: 1, end: 1.5, beats: 1, kind: 'tap' }), true)
+  const before = practiceNote(4, 4.5, 3.9, 300, true)
+  const hit = practiceNote(4, 4.5, 4, 300, true)
+  assert.equal(before.height, 28)
+  assert.equal(before.tailHeight, 0)
+  assert.equal(before.done, false)
+  assert.equal(hit.done, true)
 })

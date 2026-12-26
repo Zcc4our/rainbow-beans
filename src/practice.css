@@ -49,21 +49,22 @@ body.practice-active { overflow: hidden; overscroll-behavior: none; }
 .practice-field { position: relative; flex: 1; min-height: 90px; width: 156px; margin-top: 25px; margin-bottom: 45px; }
 .practice-lane { position: absolute; inset: 0; background: linear-gradient(#ffffff00, #c4d5e408); border-inline: 1px solid #ffffff06; }
 .practice-lane::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: repeating-linear-gradient(#ffffff00 0 14px, #ffffff22 14px 19px); }
-#practice-notes { position: absolute; inset: 0; z-index: 2; clip-path: inset(0 -20px -44px); }
-.practice-falling-note { position: absolute; left: 29px; width: 96px; border-radius: 14px; background: linear-gradient(#ffc47f33, #ffc47fb8); color: #39271a; font-weight: 900; font-size: 18px; box-shadow: inset 0 0 0 1px #ffd1945c, 0 10px 25px #ffb34c13; }
+#practice-notes { position: absolute; inset: 0; z-index: 2; clip-path: inset(0 -20px -14px); }
+.practice-falling-note { position: absolute; left: 29px; width: 96px; color: #39271a; font-weight: 900; font-size: 18px; }
+.practice-note-tail { position: absolute; top: 14px; left: 0; right: 0; border-radius: 14px; background: linear-gradient(#ffc47f33, #ffc47fb8); box-shadow: inset 0 0 0 1px #ffd1945c; }
 .practice-note-head { position: absolute; bottom: 0; left: 0; right: 0; height: 28px; line-height: 28px; text-align: center; background: linear-gradient(#ffdda2, #ffb25e); border-radius: 14px; box-shadow: inset 0 0 0 1px #ffd1945c; }
-.practice-target { position: absolute; z-index: 1; bottom: -44px; left: 34px; width: 88px; height: 88px; color: #87cded; border-radius: 50%; background: #87cded0e; box-shadow: 0 0 0 18px #87cded04; }
-.practice-target svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.practice-target { position: absolute; bottom: -44px; left: 34px; width: 88px; height: 88px; color: #87cded; border-radius: 50%; background: #87cded0e; box-shadow: 0 0 0 10px #87cded04; }
+.practice-target svg { position: absolute; z-index: 3; inset: 0; transform: rotate(-90deg); }
 .practice-target circle { stroke: currentColor; stroke-width: 2; fill: none; opacity: .25; }
 .practice-target #practice-hold { opacity: 1; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 0 1; }
-.practice-target i { position: absolute; inset: 37px; background: currentColor; border-radius: 50%; box-shadow: 0 0 0 15px #87cded15; }
+.practice-target i { position: absolute; z-index: 1; inset: 37px; background: currentColor; border-radius: 50%; box-shadow: 0 0 0 15px #87cded15; }
 .practice-cue { z-index: 1; flex: none; min-height: 117px; padding: 10px 24px 0; text-align: center; }
 .practice-cue strong { font-size: clamp(35px, 7dvh, 62px); line-height: 1.2; font-weight: 900; letter-spacing: .05em; color: #87cded; }
 .practice-cue p { font-size: 12px; color: #a1acb5; margin-top: 10px; max-width: 30em; line-height: 1.6; }
 .practice-controls { display: flex; justify-content: center; gap: 12px; flex: none; z-index: 2; padding: 8px 20px max(18px, env(safe-area-inset-bottom)); }
 .practice-controls button { min-width: 108px; }
 .practice-stage[data-phase="tight"] .practice-cue strong, .practice-stage[data-phase="tight"] .practice-target { color: #ffc47f; }
-.practice-stage[data-phase="tight"] .practice-target { background: #ffc47f15; box-shadow: 0 0 0 18px #ffc47f08, 0 0 100px #ffc47f24; }
+.practice-stage[data-phase="tight"] .practice-target { background: #ffc47f12; box-shadow: 0 0 0 10px #ffc47f08; }
 .practice-stage[data-phase="tight"] .practice-target i { box-shadow: 0 0 0 15px #ffc47f15; }
 .practice-stage[data-phase="complete"] .practice-field { opacity: .2; }
 .practice-stage[data-phase="paused"] #practice-notes { opacity: .3; }
@@ -90,7 +91,6 @@ body.practice-active { overflow: hidden; overscroll-behavior: none; }
   #practice-lyric-current { font-size: 14px; line-height: 1.4; }
   #practice-lyric-next { font-size: 11px; line-height: 1.3; margin-top: 0; }
   .practice-field { width: 126px; margin-top: 6px; margin-bottom: 38px; }
-  #practice-notes { clip-path: inset(0 -20px -35px); }
   .practice-falling-note { left: 29px; width: 66px; font-size: 14px; }
   .practice-target { width: 70px; height: 70px; left: 28px; bottom: -35px; }
   .practice-target i { inset: 28px; }

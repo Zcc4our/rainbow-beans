@@ -1,5 +1,5 @@
 import './practice.css'
-import { practiceBeat, practiceCues, practiceMoment, practiceNote } from './practice-timing.js'
+import { practiceBeat, practiceCues, practiceMoment, practiceNote, practiceTap } from './practice-timing.js'
 import { practiceTracks } from './practice-tracks.js'
 import { lyricAt } from './practice-lyrics.js'
 
@@ -56,10 +56,10 @@ export function mountPractice({ navigate }) {
     $('practice-time').textContent = `${formatTime(moment.time)} / ${formatTime(duration)}`
     $('practice-count').textContent = `已播放 ${moment.count} 次提示`
     $('practice-progress').style.width = `${moment.progress * 100}%`
-    $('practice-hold').style.strokeDasharray = `${moment.hold} 1`
+    $('practice-hold').style.strokeDasharray = `${moment.cue?.tap ? 0 : moment.hold} 1`
     const labels = {
       prepare: ['准备', '提示落到圆环时夹紧'],
-      tight: ['夹紧', moment.cue?.beats > 0.5 ? '保持至长条结束' : '短提示，随后放松'],
+      tight: ['夹紧', moment.cue?.tap ? '瞬间夹紧，随后放松' : '保持至长条结束'],
       relax: ['放松', '等下一个金色提示'],
       paused: ['已暂停', '点击继续，从这里接着练'],
       loading: ['准备音乐', '正在等待音频播放'],
@@ -83,12 +83,15 @@ export function mountPractice({ navigate }) {
     for (let index = 0; index < cues.length; index++) {
       const cue = cues[index]
       const note = $('practice-notes').children[index]
-      const layout = practiceNote(cue.fromBeat, cue.toBeat, currentBeat, height)
-      const hidden = layout.bottom > height || layout.bottom + layout.height < -44
+      const layout = practiceNote(cue.fromBeat, cue.toBeat, currentBeat, height, cue.tap)
+      const hidden = layout.done || layout.bottom > height
       if (note.hidden !== hidden) note.hidden = hidden
       if (hidden) continue
       note.style.bottom = `${layout.bottom}px`
       note.style.height = `${layout.height}px`
+      note.querySelector('.practice-note-head').hidden = !layout.headVisible
+      const tail = note.querySelector('.practice-note-tail')
+      if (tail) tail.style.height = `${layout.tailHeight}px`
     }
   }
 
@@ -148,12 +151,19 @@ export function mountPractice({ navigate }) {
     if (hasMusic()) audio.currentTime = 0
     cues = (selectedTrack?.cues ?? practiceCues(80, duration)).map(cue => ({
       ...cue,
+      tap: practiceTap(cue),
       fromBeat: practiceBeat(selectedTrack?.beatTimes ?? [], cue.at, selectedTrack?.bpm ?? 80),
       toBeat: practiceBeat(selectedTrack?.beatTimes ?? [], cue.end, selectedTrack?.bpm ?? 80)
     }))
-    $('practice-notes').replaceChildren(...cues.map(() => {
+    $('practice-notes').replaceChildren(...cues.map(cue => {
       const note = document.createElement('div')
       note.className = 'practice-falling-note'
+      note.dataset.kind = cue.tap ? 'tap' : 'hold'
+      if (!cue.tap) {
+        const tail = document.createElement('i')
+        tail.className = 'practice-note-tail'
+        note.append(tail)
+      }
       const head = document.createElement('b')
       head.className = 'practice-note-head'
       head.textContent = '夹'

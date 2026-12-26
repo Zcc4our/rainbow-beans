@@ -33,10 +33,19 @@ export function practiceBeat(times, time, bpm = 80) {
   return low + (time - times[low]) / (times[high] - times[low])
 }
 
-export function practiceNote(fromBeat, toBeat, currentBeat, fieldHeight) {
+export function practiceTap(cue) {
+  if (cue.kind === 'tap' || cue.kind === 'hold') return cue.kind === 'tap'
+  return cue.beats <= 0.5 || cue.end - cue.at <= 0.22
+}
+
+export function practiceNote(fromBeat, toBeat, currentBeat, fieldHeight, tap = false) {
   const pixelsPerBeat = fieldHeight / 4
+  const span = (toBeat - fromBeat) * pixelsPerBeat
   return {
     bottom: (fromBeat - currentBeat) * pixelsPerBeat - 14,
-    height: (toBeat - fromBeat) * pixelsPerBeat + 28
+    height: tap ? 28 : span + 28,
+    tailHeight: tap ? 0 : Math.max(0, span - Math.max(0, currentBeat - fromBeat) * pixelsPerBeat),
+    headVisible: currentBeat < fromBeat,
+    done: currentBeat >= (tap ? fromBeat : toBeat)
   }
 }
