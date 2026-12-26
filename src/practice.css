@@ -69,8 +69,10 @@ body.practice-active { overflow: hidden; overscroll-behavior: none; }
 .practice-stage[data-phase="complete"] .practice-field { opacity: .2; }
 .practice-stage[data-phase="paused"] #practice-notes { opacity: .3; }
 .practice-flowers { position: absolute; inset: 0; z-index: -1; pointer-events: none; }
-.practice-flower { position: absolute; width: 220px; height: 220px; opacity: .3; border-radius: 50%; background: radial-gradient(circle, #ffe4a4 0 3%, #b58d43 6%, transparent 12%); }
-.practice-flower i { position: absolute; left: 45%; top: 1%; width: 10%; height: 50%; transform-origin: 50% 98%; transform: rotate(var(--petal-angle)); background: linear-gradient(#e4e3c43d, #d9ae66b0 74%, #eebc57); border: 1px solid #ffebb511; border-radius: 90% 30% 45% 20%; }
+.practice-flower { position: absolute; width: 220px; height: 220px; opacity: .3; border-radius: 50%; background: radial-gradient(circle, #ffe4a4 0 3%, #b58d43 6%, transparent 12%); transition: transform 140ms ease-out; }
+.practice-flower i { position: absolute; left: 45%; top: 1%; width: 10%; height: 50%; transform-origin: 50% 98%; transform: rotate(var(--petal-angle)); background: linear-gradient(#e4e3c43d, #d9ae66b0 74%, #eebc57); border: 1px solid #ffebb511; border-radius: 90% 30% 45% 20%; transition: transform 140ms ease-out; }
+.practice-stage[data-flower="tight"] .practice-flower { transform: scale(.94); transition-duration: 45ms; }
+.practice-stage[data-flower="tight"] .practice-flower i { transform: rotate(var(--petal-angle)) scale(.7, .56); transition-duration: 45ms; }
 .practice-flower:nth-child(1) { right: -90px; top: 10%; }
 .practice-flower:nth-child(2) { left: -115px; top: 33%; }
 .practice-flower:nth-child(3) { right: -70px; bottom: 2%; }
@@ -101,4 +103,6 @@ body.practice-active { overflow: hidden; overscroll-behavior: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   #practice-notes { visibility: hidden; }
+  .practice-stage[data-flower] .practice-flower { transform: none; transition: none; }
+  .practice-stage[data-flower] .practice-flower i { transform: rotate(var(--petal-angle)); transition: none; }
 }

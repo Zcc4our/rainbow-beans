@@ -53,6 +53,7 @@ export function mountPractice({ navigate }) {
     const moment = practiceMoment(cues, elapsed, duration)
     const shownPhase = phase === 'paused' ? 'paused' : phase === 'loading' ? 'loading' : moment.phase
     $('practice-stage').dataset.phase = shownPhase
+    $('practice-stage').dataset.flower = moment.cue ? 'tight' : 'open'
     $('practice-time').textContent = `${formatTime(moment.time)} / ${formatTime(duration)}`
     $('practice-count').textContent = `已播放 ${moment.count} 次提示`
     $('practice-progress').style.width = `${moment.progress * 100}%`
