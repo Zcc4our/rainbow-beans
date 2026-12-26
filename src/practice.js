@@ -21,7 +21,8 @@ export function mountPractice({ navigate }) {
   let playRequest = 0
   let loadTimer
 
-  for (const track of practiceTracks) songs.add(new Option(track.name, track.id))
+  for (const track of practiceTracks) songs.add(new Option(track.name, track.id), songs.options[0])
+  songs.value = 'morning-beauty'
   const hasMusic = () => songs.value !== 'none'
 
   function close() {
@@ -39,6 +40,7 @@ export function mountPractice({ navigate }) {
     $('practice-setup').hidden = false
     $('practice-stage').hidden = true
     navigate('practice')
+    selectSong()
   }
 
   function formatTime(seconds) {
@@ -188,7 +190,7 @@ export function mountPractice({ navigate }) {
     selectedTrack = track
     $('practice-lyrics-note').hidden = !track
     $('practice-start').disabled = Boolean(url)
-    $('practice-start').textContent = '开始 30 秒跟练'
+    $('practice-start').textContent = url ? '正在读取音频…' : '开始 30 秒跟练'
     $('practice-file-status').textContent = url ? '正在读取音频…' : '本地文件只在此设备播放，不会上传。'
     if (url) {
       audio.src = url
@@ -199,11 +201,12 @@ export function mountPractice({ navigate }) {
     audio.load()
   }
 
-  songs.addEventListener('change', () => {
+  function selectSong() {
     if (songs.value === 'local') { selectMusic(localUrl, localName); return }
     const track = practiceTracks.find(item => item.id === songs.value)
     selectMusic(track?.src, track?.name ?? '无音乐 · 视觉跟练', track)
-  })
+  }
+  songs.addEventListener('change', selectSong)
   $('practice-file').addEventListener('change', event => {
     const file = event.target.files[0]
     if (!file) return
