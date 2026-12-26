@@ -15,6 +15,7 @@ let seat = 0
 let code = ''
 let inRoom = false
 let paired = false
+let connectionNotice = ''
 let selectedGame = false
 let joining = false
 let busy = false
@@ -90,7 +91,7 @@ function renderRoom() {
   status.classList.toggle('paired', paired)
   status.textContent = paired
     ? (seat === 0 ? '两人已到齐，你可以选择游戏。' : '两人已到齐，等房主开始游戏。')
-    : '等待搭档加入，将房间号发给对方。'
+    : connectionNotice || '等待搭档加入，发送房间号后请回到此页面。'
   card.disabled = seat !== 0
   card.classList.toggle('picked', selectedGame || seat === 1)
   card.setAttribute('aria-pressed', String(selectedGame || seat === 1))
@@ -139,8 +140,8 @@ function renderGame() {
     next = 'finish'
   }
   if (!paired) {
-    title = '搭档暂时离开'
-    hint = `等待搭档用房间号 ${code} 重新加入。`
+    title = connectionNotice ? '正在重连' : '搭档暂时离开'
+    hint = connectionNotice || `等待搭档用房间号 ${code} 重新加入。`
     next = undefined
   }
   if ($('turn-title').textContent !== title) $('turn-title').textContent = title
@@ -177,7 +178,7 @@ function renderResult() {
     if (state.replay) buttons.push(resultButton('确认开始', 'accept', true))
     if (state.replay === 'pending') buttons.push(resultButton('稍等一下', 'wait'))
   }
-  $('result-hint').textContent = paired ? hint : `等待搭档用房间号 ${code} 重新加入。`
+  $('result-hint').textContent = paired ? hint : connectionNotice || `等待搭档用房间号 ${code} 重新加入。`
   $('result-actions').replaceChildren(...buttons)
 }
 
@@ -273,8 +274,10 @@ function enterRoom(host, room) {
         showNotice()
         render()
       },
-      onPresence(online) {
+      onPresence(online, notice = '') {
         paired = online
+        connectionNotice = notice
+        if (!inRoom) showNotice(notice)
         render()
         if (host && online) sendState()
       },
@@ -316,6 +319,7 @@ function leaveRoom() {
   session = undefined
   inRoom = false
   paired = false
+  connectionNotice = ''
   busy = false
   showNotice()
   render()
@@ -409,9 +413,14 @@ function recoverAudio() {
 
 document.addEventListener('WeixinJSBridgeReady', recoverAudio)
 document.addEventListener('visibilitychange', () => {
-  if (!document.hidden) recoverAudio()
+  if (!document.hidden) {
+    session?.resume()
+    recoverAudio()
+  }
 })
 window.addEventListener('pageshow', recoverAudio)
+window.addEventListener('pageshow', () => session?.resume())
+window.addEventListener('online', () => session?.resume())
 
 const invitation = normalizeCode(new URLSearchParams(location.search).get('room') ?? '')
 if (validCode(invitation)) {
