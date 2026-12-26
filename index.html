@@ -50,7 +50,11 @@
           <strong>反应力</strong>
           <span>单人测反应，双人拼手速</span>
         </button>
-        <div class="local-game-tile reserved">暂未开放</div>
+        <button id="local-practice" class="local-game-tile available practice-tile" type="button">
+          <span class="practice-tile-art" aria-hidden="true"></span>
+          <strong>提肛练习</strong>
+          <span>看提示，跟着节奏放松与收紧</span>
+        </button>
         <div class="local-game-tile reserved">暂未开放</div>
         <div class="local-game-tile reserved">暂未开放</div>
         <div class="local-game-tile reserved">暂未开放</div>
@@ -100,6 +104,46 @@
           </button>
           <div class="reaction-duel-records" hidden></div>
         </div>
+      </div>
+    </section>
+
+    <section id="practice" class="practice-page" hidden>
+      <div class="practice-setup" id="practice-setup">
+        <div class="practice-intro">
+          <h1>提肛练习</h1>
+          <p>等金色提示落到圆环，<br>夹紧，然后放松。</p>
+          <div class="practice-preview" aria-hidden="true"><i></i><span>夹</span><b></b></div>
+        </div>
+        <div class="practice-options">
+          <label for="practice-song">选择伴奏</label>
+          <select id="practice-song"><option value="none">无音乐 · 视觉跟练</option></select>
+          <label class="practice-file" for="practice-file">选择本地音频<input id="practice-file" type="file" accept="audio/*,.mp3,.m4a,.wav,.aac,.ogg,.flac"></label>
+          <p id="practice-file-status" class="practice-note" role="status">本地文件只在此设备播放，不会上传。</p>
+          <label for="practice-tempo">提示节奏 <output id="practice-tempo-value">80 BPM</output></label>
+          <input id="practice-tempo" type="range" min="50" max="120" step="1" value="80">
+          <p class="practice-note">每四拍出现一次提示，长条表示保持。可按音乐节奏手动调节。</p>
+          <button id="practice-start" class="practice-primary" type="button">开始 30 秒跟练</button>
+          <p class="practice-note">跟练仅提供计时提示，不能检测实际动作；如有不适请停止。</p>
+        </div>
+      </div>
+      <div class="practice-stage" id="practice-stage" data-phase="prepare" hidden>
+        <div class="practice-flowers" aria-hidden="true"></div>
+        <header class="practice-heading">
+          <div><h2>提肛练习</h2><p id="practice-track-name">无音乐 · 视觉跟练</p></div>
+          <button id="practice-exit" type="button">退出</button>
+          <div class="practice-progress"><span id="practice-progress"></span></div>
+          <p><span id="practice-time">0:00 / 0:30</span><span id="practice-count">已播放 0 次提示</span></p>
+        </header>
+        <div class="practice-field" id="practice-field" aria-hidden="true">
+          <div class="practice-lane"><div id="practice-notes"></div></div>
+          <div class="practice-target"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46"/><circle id="practice-hold" cx="50" cy="50" r="46" pathLength="1"/></svg><i></i></div>
+        </div>
+        <div class="practice-cue">
+          <strong id="practice-cue" role="status">准备</strong>
+          <p id="practice-cue-detail">提示落到圆环时夹紧</p>
+        </div>
+        <div class="practice-controls"><button id="practice-pause" type="button">暂停</button><button id="practice-again" type="button" hidden>再来一次</button></div>
+        <audio id="practice-audio" preload="metadata"></audio>
       </div>
     </section>
 

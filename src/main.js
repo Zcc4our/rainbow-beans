@@ -4,9 +4,10 @@ import { connectRoom, normalizeCode, roomCode, validCode } from './room.js'
 import { getAudioStatus, muteSound, onAudioStatusChange, playDrag, unlockAudio } from './audio.js'
 import { mountTable } from './table.js'
 import { mountLocalGames } from './reaction.js'
+import { mountPractice } from './practice.js'
 
 const $ = id => document.getElementById(id)
-const sections = ['home', 'room', 'game', 'result', 'local-games', 'reaction']
+const sections = ['home', 'room', 'game', 'result', 'local-games', 'reaction', 'practice']
 const colorNames = Object.fromEntries(colors.map(({ id, label }) => [id, label]))
 let state = lobby()
 let session
@@ -24,6 +25,12 @@ let localView = null
 
 const gameTable = mountTable({ act, rattle })
 const localGames = mountLocalGames({
+  navigate(view) {
+    localView = view
+    render()
+  }
+})
+const practice = mountPractice({
   navigate(view) {
     localView = view
     render()
@@ -327,7 +334,8 @@ $('local').addEventListener('click', () => {
 })
 $('local-back').addEventListener('click', () => {
   localGames.close()
-  localView = localView === 'reaction' ? 'local-games' : null
+  practice.close()
+  localView = localView === 'local-games' ? null : 'local-games'
   render()
 })
 $('back').addEventListener('click', () => {
@@ -386,6 +394,7 @@ function renderAudioStatus({ enabled, state }) {
 onAudioStatusChange(renderAudioStatus)
 
 function unlockFromGesture(event) {
+  if (localView || event.target?.closest?.('#local')) return
   if (event.target?.closest?.('#sound')) return
   unlockAudio()
 }
@@ -394,6 +403,7 @@ document.addEventListener('pointerup', unlockFromGesture, { passive: true })
 if (!window.PointerEvent) document.addEventListener('touchend', unlockFromGesture, { passive: true })
 document.addEventListener('keydown', unlockFromGesture)
 function recoverAudio() {
+  if (localView) return
   if (getAudioStatus().state !== 'idle') unlockAudio()
 }
 
